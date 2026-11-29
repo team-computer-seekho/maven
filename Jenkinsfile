@@ -1,46 +1,101 @@
 pipeline {
-    agent any
-
-    tools {
-        // maven 'MAVEN_HOME'
-        maven 'MAVEN_HOME' // Make sure this matches your Jenkins global tool config
+    agent {
+        label 'linux'
     }
 
     stages {
-        stage('Welcome Stage') {
+        stage('Git Clone') {
             steps {
-                echo "Welcome to Pipeline"
+                checkout scm
+                echo 'Source code downloaded successfully'
             }
         }
 
-        stage('Maven Build') {
+        stage('Compile') {
             steps {
-                bat 'mvn install'
-                bat 'mvn clean install' // Includes test by default
+                sh 'mvn clean compile'
             }
         }
 
-        stage('Run Tests') {
+        stage('Unit Test') {
             steps {
-                echo "Running Unit Tests"
-                // Optional: You can explicitly run 'mvn test' here
-                bat 'mvn test'
+                sh 'mvn test'
             }
         }
 
-        stage('Publish Test Results') {
+        stage('Package') {
             steps {
-                junit 'target/surefire-reports/*.xml' // Standard JUnit report location for Maven
+                sh 'mvn package'
             }
         }
 
-        stage('Build Successs') {
+        stage('Archive Artifacts') {
             steps {
-                echo "Build Successful"
+                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+            }
+        }
+
+        stage('Publish Reports') {
+            steps {
+                junit 'target/surefire-reports/*.xml'
             }
         }
     }
+
+    post {
+        success {
+            echo 'Build completed successfully!'
+        }
+        failure {
+            echo 'Build failed. Check console output.'
+        }
+    }
 }
+
+
+// pipeline {
+//     agent any
+
+//     tools {
+//         // maven 'MAVEN_HOME'
+//         maven 'MAVEN_HOME' // Make sure this matches your Jenkins global tool config
+//     }
+
+//     stages {
+//         stage('Welcome Stage') {
+//             steps {
+//                 echo "Welcome to Pipeline"
+//             }
+//         }
+
+//         stage('Maven Build') {
+//             steps {
+//                 bat 'mvn install'
+//                 bat 'mvn clean install' // Includes test by default
+//             }
+//         }
+
+//         stage('Run Tests') {
+//             steps {
+//                 echo "Running Unit Tests"
+//                 // Optional: You can explicitly run 'mvn test' here
+//                 bat 'mvn test'
+//             }
+//         }
+
+//         stage('Publish Test Results') {
+//             steps {
+//                 junit 'target/surefire-reports/*.xml' // Standard JUnit report location for Maven
+//             }
+//         }
+
+//         stage('Build Successs') {
+//             steps {
+//                 echo "Build Successful"
+//             }
+//         }
+//     }
+// }
 
 // pipeline {
 //     agent any
